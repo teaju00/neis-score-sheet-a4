@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-수행평가 강의실별 일람표(나이스 엑셀) → A4 한 장 + 서명용 가림판 PDF
+수행평가 강의실별 일람표(나이스 엑셀) → A4 한 장 (+ 필요할 때만 서명용 가림판 PDF)
 
 사용법
   python a4_fit.py 파일.xlsx [파일2.xlsx ...]      # 같은 폴더에 결과 저장
@@ -9,14 +9,15 @@
   --rows 28        줄 높이를 맞출 학생 수(기본 28). 학생이 이보다 많으면 실제 수로 맞춤
   --outdir 폴더    결과 저장 폴더(기본: 원본과 같은 폴더)
   --note-mm 50     비고 칸 폭(mm, 기본 50). 크게 주면 남는 폭까지 최대로 늘어남
-  --mask flip      가림판: A4 한 장을 앞번호는 그대로, 뒷번호는 180° 돌려 사용(기본)
-  --mask long      가림판: A4 두 장 이어 붙이기
-  --mask none      가림판 안 만듦
+  (기본)           가림판을 만들지 않음. 줄 높이는 한 장 돌려 쓰기 가림판에 맞춰 고정
+  --mask flip      가림판도 만듦: A4 한 장을 앞번호는 그대로, 뒷번호는 180° 돌려 사용
+  --mask long      가림판도 만듦: A4 두 장 이어 붙이기(줄 높이 제한 없음)
 
 결과
   <원본이름>_A4.xlsx     : 빈 열·빈 행 제거, 점수 칸 최소화, 비고 칸 50mm(조절 가능), A4 1쪽(배율 100%)
   <원본이름>_A4.pdf      : Excel로 뽑은 인쇄용 PDF(이 PDF의 줄 간격을 실측해 가림판을 만듦)
-  <원본이름>_가림판.pdf  : 점선 창을 오려 쓰는 가림판(창 높이 = 실측 줄 높이)
+  <원본이름>_가림판.pdf  : --mask 를 줬을 때만. 점선 창을 오려 쓰는 가림판(창 높이 = 실측 줄 높이)
+                           한 번 만들어 오려 두면 다음 일람표에도 계속 쓸 수 있음
   ※ 둘 다 '실제 크기(100%)'로 인쇄. 일람표는 xlsx보다 PDF로 인쇄하는 것이 정확함
 
 필요 패키지: openpyxl, pymupdf, pywin32(Excel 실측 보정), pillow(글자 폭 측정, 없으면 어림값)
@@ -515,7 +516,8 @@ def process(path, rows_for, outdir, mask_kind, note_mm=NOTE_MM):
     xlsx_out = os.path.join(outdir, f"{stem}_A4.xlsx")
     pdf_out = os.path.join(outdir, f"{stem}_A4.pdf")
     n = max(rows_for, len(src["students"]))
-    cap = flip_cap_mm(n) - 0.02 if mask_kind == "flip" else None
+    # 가림판을 안 만들 때도 줄 높이는 돌려 쓰기 가림판 기준으로 고정해, 전에 오려 둔 가림판을 그대로 쓸 수 있게 함
+    cap = None if mask_kind == "long" else flip_cap_mm(n) - 0.02
 
     wscale = hscale = shrink = 1.0
     row_mm, measured, table_x = None, None, None
@@ -574,8 +576,8 @@ def main():
     ap.add_argument("--rows", type=int, default=28)
     ap.add_argument("--outdir")
     ap.add_argument("--note-mm", type=float, default=NOTE_MM, help=f"비고 칸 폭 mm(기본 {NOTE_MM:g}, 최대는 남는 폭 전부)")
-    ap.add_argument("--mask", choices=["flip", "long", "none"], default="flip",
-                    help="flip: A4 한 장 뒤집어 쓰기(기본), long: A4 두 장 이어 붙이기, none: 안 만듦")
+    ap.add_argument("--mask", choices=["flip", "long", "none"], default="none",
+                    help="none: 가림판 안 만듦(기본), flip: A4 한 장 돌려 쓰기 가림판도 만듦, long: A4 두 장 이어 붙이기 가림판도 만듦")
     a = ap.parse_args()
 
     files = a.files
