@@ -501,7 +501,8 @@ def write_mask(row_mm, n_rows, out_path, kind="flip", table_x=None):
         p2.draw_line((0, overlap), (PW, overlap), color=gray, width=0.8, dashes="[3 2] 0")
         info = dict(kind="long", window_top_mm=W / mm)
 
-    doc.save(out_path)
+    doc.subset_fonts()          # 실제로 쓴 글자만 남겨 파일 크기를 줄임
+    doc.save(out_path, garbage=4, deflate=True)
     doc.close()
     info["window_x_mm"] = (win_x0 / mm, win_x1 / mm)
     return info
